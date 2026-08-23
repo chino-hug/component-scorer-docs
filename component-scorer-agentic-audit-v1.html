@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Component Scorer — Agentic Audit v1.0</title>
+<style>
+  :root {
+    --bg: #0D0D10;
+    --surface: #14141A;
+    --surface-2: #1C1C24;
+    --border: #2A2A36;
+    --text: #E8E8F0;
+    --text-muted: #70708A;
+    --accent: #6B6BFF;
+    --accent-dim: rgba(107,107,255,0.10);
+    --accent-border: rgba(107,107,255,0.22);
+    --green: #00BB8D;
+    --green-dim: rgba(0,187,141,0.10);
+    --green-border: rgba(0,187,141,0.25);
+    --amber: #F2A626;
+    --amber-dim: rgba(242,166,38,0.10);
+    --red: #E64073;
+    --red-dim: rgba(230,64,115,0.10);
+    --font: 'Inter', system-ui, -apple-system, sans-serif;
+    --mono: 'JetBrains Mono', 'Fira Code', monospace;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:var(--font); font-size:14px; line-height:1.6; }
+  .shell { max-width:1000px; margin:0 auto; padding:64px 32px 120px; }
+
+  /* header */
+  .doc-header { margin-bottom:56px; padding-bottom:40px; border-bottom:1px solid var(--border); }
+  .eyebrow { font-size:11px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); margin-bottom:14px; display:flex; align-items:center; gap:8px; }
+  .eyebrow::before { content:''; display:inline-block; width:20px; height:1px; background:var(--accent); }
+  h1 { font-size:38px; font-weight:800; letter-spacing:-.03em; color:#fff; line-height:1.1; margin-bottom:14px; }
+  .doc-meta { font-size:12px; color:var(--text-muted); display:flex; gap:24px; flex-wrap:wrap; margin-top:18px; }
+  .intro { background:var(--accent-dim); border:1px solid var(--accent-border); border-radius:10px; padding:20px 24px; margin-top:20px; }
+  .intro p { font-size:13px; color:#A0A0CC; margin:0; line-height:1.65; }
+
+  /* section */
+  .section { margin-bottom:64px; }
+  h2 { font-size:11px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--text-muted); margin-bottom:24px; display:flex; align-items:center; gap:10px; }
+  h2::after { content:''; flex:1; height:1px; background:var(--border); }
+
+  /* ── TABLE ── */
+  .audit-table { width:100%; border-collapse:collapse; font-size:12.5px; }
+  .audit-table thead tr { border-bottom:1px solid var(--border); }
+  .audit-table th { text-align:left; font-size:10px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--text-muted); padding:8px 14px 10px; }
+  .audit-table td { padding:13px 14px; border-bottom:1px solid rgba(255,255,255,0.04); vertical-align:top; }
+  .audit-table tr:last-child td { border-bottom:none; }
+  .audit-table tr:hover td { background:rgba(255,255,255,0.015); }
+
+  .col-signal { width:18%; }
+  .col-doing  { width:34%; color:#9090AA; line-height:1.55; }
+  .col-gap    { width:34%; color:#9090AA; line-height:1.55; }
+  .col-grade  { width:14%; text-align:center; }
+
+  .signal-name { font-weight:700; color:#fff; font-size:12px; margin-bottom:3px; }
+  .signal-sub  { font-size:10px; color:var(--text-muted); font-family:var(--mono); }
+
+  .check { color:var(--green); margin-right:4px; }
+  .cross { color:var(--red); margin-right:4px; }
+  .dash  { color:var(--amber); margin-right:4px; }
+
+  .grade {
+    display:inline-flex; align-items:center; justify-content:center;
+    width:64px; padding:4px 0; border-radius:6px;
+    font-size:10px; font-weight:800; letter-spacing:.05em; text-transform:uppercase;
+  }
+  .grade.strong  { background:var(--green-dim); color:var(--green); border:1px solid var(--green-border); }
+  .grade.partial { background:var(--amber-dim); color:var(--amber); border:1px solid rgba(242,166,38,0.25); }
+  .grade.weak    { background:var(--red-dim); color:var(--red); border:1px solid rgba(230,64,115,0.25); }
+
+  /* ── MATRIX ── */
+  .matrix-wrap { position:relative; width:100%; aspect-ratio:1/0.85; max-width:700px; margin:0 auto; }
+  .matrix-svg { width:100%; height:100%; }
+
+  /* legend */
+  .legend { display:flex; gap:24px; justify-content:center; margin-top:20px; flex-wrap:wrap; }
+  .legend-item { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--text-muted); }
+  .legend-dot { width:10px; height:10px; border-radius:50%; }
+
+  /* summary pills */
+  .summary-row { display:flex; gap:10px; flex-wrap:wrap; margin-top:32px; }
+  .s-pill { flex:1; min-width:160px; background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:14px 16px; }
+  .s-pill .sp-n { font-size:22px; font-weight:800; margin-bottom:2px; }
+  .s-pill .sp-l { font-size:10px; text-transform:uppercase; letter-spacing:.07em; color:var(--text-muted); }
+
+  /* footer */
+  .doc-footer { margin-top:80px; padding-top:24px; border-top:1px solid var(--border); font-size:11px; color:var(--text-muted); display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <div class="doc-header">
+    <div class="eyebrow">Agentic readiness audit · v1.0</div>
+    <h1>Component Scorer<br>vs. Agentic Standards</h1>
+    <div class="doc-meta">
+      <span>📦 Plugin v1.0 baseline</span>
+      <span>📅 August 2026</span>
+      <span>👤 FiGS / Infinity</span>
+      <span>🔒 Internal</span>
+    </div>
+    <div class="intro">
+      <p>Each of the 12 signals the plugin currently reads was evaluated against agentic design system standards — specifically: does this signal help an AI agent parse, compose, or manipulate this component reliably? The table shows what the plugin gets right today and what it's missing. The matrix positions the plugin on the spectrum from static design system tooling to full agentic readiness.</p>
+    </div>
+  </div>
+
+  <!-- TABLE -->
+  <div class="section">
+    <h2>Signal-by-signal agentic audit</h2>
+
+    <table class="audit-table">
+      <thead>
+        <tr>
+          <th class="col-signal">Signal</th>
+          <th class="col-doing">✓ What the plugin does right</th>
+          <th class="col-gap">◎ What's missing for agentic</th>
+          <th class="col-grade">Agentic grade</th>
+        </tr>
+      </thead>
+      <tbody>
+
+        <tr>
+          <td class="col-signal">
+            <div class="signal-name">Semantic name ratio</div>
+            <div class="signal-sub">countSemanticNames()</div>
+          </td>
+          <td class="col-doing"><span class="check">✓</span>Filters Figma default type names (Frame, Group, Rectangle…). Establishes a floor — layers that survived the regex aren't the worst offenders.</td>
+          <td class="col-gap"><span class="cross">✗</span>Doesn't validate role-descriptive naming (icon-leading, label-primary). "Wrapper", "Container", "Box" pass as semantic but carry zero context for an LLM parsing the tree. No check for BEM/token-adjacent patterns that map to code.</td>
+          <td class="col-grade"><span class="grade partial">Partial</span></td>
+        </tr>
+
+        <tr>
+          <td class="col-signal">
+            <div class="signal-name">Total descendants</div>
+            <div class="signal-sub">countDescendants()</div>
+          </td>
+          <td class="col-doing"><span class="check">✓</span>Establishes tree size. Used correctly as a complexity signal — large trees (>120) penalize scalability. Reasonable proxy for cognitive and computational overhead.</td>
+          <td class="col-gap"><span class="dash">◎</span>Size alone doesn't tell an AI agent whether the tree is parseable. Missing: depth-per-branch analysis, ratio of leaf nodes to containers, detection of flat vs deeply nested structures that affect serialization cost.</td>
+          <td class="col-grade"><span class="grade partial">Partial</span></td>
+        </tr>
+
+        <tr>
+          <td class="col-signal">
+            <div class="signal-name">Max nesting depth</div>
+            <div class="signal-sub">maxNestingDepth()</div>
+          </td>
+          <td class="col-doing"><span class="check">✓</span>Directly relevant — deep trees produce longer serialization paths and higher ambiguity for code-gen agents. Threshold at 5 is reasonable for agentic contexts.</td>
+          <td class="col-gap"><span class="dash">◎</span>Measures deepest path only. Doesn't detect whether deep nesting is structural (intentional slot hierarchy) vs accidental (wrapper soup). An AI agent needs to know if depth carries semantic meaning or is just noise.</td>
+          <td class="col-grade"><span class="grade partial">Partial</span></td>
+        </tr>
+
+        <tr>
+          <td class="col-signal">
+            <div class="signal-name">Auto-layout nodes</div>
+            <div class="signal-sub">countAutoLayoutNodes()</div>
+          </td>
+          <td class="col-doing"><span class="check">✓</span>Auto-layout is the single strongest structural signal for agentic readiness. It encodes layout intent (direction, gap, padding) in a machine-readable constraint format that code-gen tools can directly translate to Flexbox/Grid.</td>
+          <td class="col-gap"><span class="cross">✗</span>autoLayoutRatio is computed but never used in any score. This is the most underutilized signal in the plugin — it should directly boost Future Ready and Scalability scores. Also missing: hug vs fixed sizing detection, which affects how AI agents handle responsive behavior.</td>
+          <td class="col-grade"><span class="grade weak">Weak</span></td>
+        </tr>
+
+        <tr>
+          <td class="col-signal">
+            <div class="signal-name">Variable bindings</div>
+            <div class="signal-sub">countBoundVariables()</div>
+          </td>
+          <td class="col-doing"><span class="check">✓</span>Core agentic signal. Variables are the bridge between design tokens and code tokens. High binding ratio means an AI agent can resolve values through the token graph rather than reading raw hex/px values.</td>
+          <td class="col-gap"><span class="dash">◎</span>Counts all variable types equally. Agentic priority order is: semantic color tokens > spacing tokens > radius tokens > raw values. Also doesn't distinguish alias variables (which create token chains) from direct bindings.</td>
+          <td class="col-grade"><span class="grade strong">Strong</span></td>
+        </tr>
+
+        <tr>
+          <td class="col-signal">
+            <div class="signal-name">Granular token metrics</div>
+            <div class="signal-sub">getGranularTokenMetrics()</div>
+          </td>
+          <td class="col-doing"><span class="check">✓</span>Breaking token coverage into Color, Spacing, and Shape is exactly right for agentic contexts — each maps to a different CSS property class. This granularity lets agents know which property categories are safe to read vs which need human review.</td>
+          <td class="col-gap"><span class="cross">✗</span>Typography tokens completely absent — fontFamily, fontSize, fontWeight, lineHeight bindings are not checked. Text style binding is a major agentic signal. Also: gradient fills, opacity tokens, and effect tokens (shadows, blur) are not evaluated.</td>
+          <td class="col-grade"><span class="grade partial">Partial</span></td>
+        </tr>
+
+        <tr>
+          <td class="col-signal">
+            <div class="signal-name">Variant contract</div>
+            <div class="signal-sub">hasExplicitVariantContract()</div>
+          </td>
+          <td class="col-doing"><span class="check">✓</span>Variants are explicit state contracts — they tell an AI agent the complete set of valid component configurations. Detecting COMPONENT_SET and VARIANT property types is the correct approach.</td>
+          <td class="col-gap"><span class="dash">◎</span>Binary true/false only. Doesn't count variant dimensions or total combinations, which matters for agentic use — a component with 2 variants vs 24 has very different agent traversal costs. Also doesn't check for boolean and instance-swap properties, which are equally important in agentic composition.</td>
+          <td class="col-grade"><span class="grade partial">Partial</span></td>
+        </tr>
+
+        <tr>
+          <td class="col-signal">
+            <div class="signal-name">Group node count</div>
+            <div class="signal-sub">countGroupNodes()</div>
+          </td>
+          <td class="col-doing"><span class="check">✓</span>Strong agentic signal — groups produce layout-ambiguous structures. An AI agent cannot reliably infer spacing, direction, or constraint intent from a GROUP. Penalizing groups in Future Ready is correct.</td>
+          <td class="col-gap"><span class="dash">◎</span>Currently only penalizes Future Ready (−15 if any groups exist). Should also flag in Scalability and Maintenance since groups compound over time. Doesn't distinguish between a single decorative group vs a structural one wrapping layout.</td>
+          <td class="col-grade"><span class="grade strong">Strong</span></td>
+        </tr>
+
+        <tr>
+          <td class="col-signal">
+            <div class="signal-name">Nested instances</div>
+            <div class="signal-sub">countByType('INSTANCE')</div>
+          </td>
+          <td class="col-doing"><span class="check">✓</span>Instance nesting is the foundation of composition-based architecture. Detecting it is correct — high instance counts combined with low total descendants is the clearest signal of slot-based thinking.</td>
+          <td class="col-gap"><span class="dash">◎</span>Penalizes high instance counts (>4) in scalability, which is backwards from an agentic perspective — more instances usually means better composition. The penalty should apply to instance-to-layer ratio being too low, not instance count being too high. Also doesn't check if instances are from a published library vs local.</td>
+          <td class="col-grade"><span class="grade partial">Partial</span></td>
+        </tr>
+
+        <tr>
+          <td class="col-signal">
+            <div class="signal-name">Slot detection</div>
+            <div class="signal-sub">scanForSlots()</div>
+          </td>
+          <td class="col-doing"><span class="check">✓</span>Slot architecture is the most agentic-forward structural pattern. Detecting "slot", "placeholder", and 📍 is a good heuristic. The emoji trigger is clever — it's an intentional convention, not noise.</td>
+          <td class="col-gap"><span class="dash">◎</span>Detection is name-based only. Doesn't validate that named slots are actually using instance-swap properties (the Figma API mechanism that makes slots functional). A layer named "slot" with no property binding is a naming convention, not a real slot. Also misses "content", "_base", "~swap" patterns used in some design systems.</td>
+          <td class="col-grade"><span class="grade partial">Partial</span></td>
+        </tr>
+
+        <tr>
+          <td class="col-signal">
+            <div class="signal-name">Property count</div>
+            <div class="signal-sub">propsCount</div>
+          </td>
+          <td class="col-doing"><span class="check">✓</span>Component properties are the API surface of a component — the explicit contract that AI agents read to understand what's configurable. Deduplication via #suffix stripping is correct. The 3–7 sweet spot is well-calibrated.</td>
+          <td class="col-gap"><span class="cross">✗</span>Counts all property types equally. Agentic systems care deeply about property type: BOOLEAN (visibility toggles), INSTANCE_SWAP (composition slots), TEXT (content injection), VARIANT (state machine). A component with 5 INSTANCE_SWAP properties is far more agentic-ready than one with 5 VARIANT properties. Type breakdown not surfaced.</td>
+          <td class="col-grade"><span class="grade partial">Partial</span></td>
+        </tr>
+
+        <tr>
+          <td class="col-signal">
+            <div class="signal-name">Documentation</div>
+            <div class="signal-sub">node.description</div>
+          </td>
+          <td class="col-doing"><span class="check">✓</span>Description field is the one place in Figma where natural language context lives — directly readable by AI agents for intent inference. Checking for its presence is correct.</td>
+          <td class="col-gap"><span class="cross">✗</span>Presence only — no length check, no quality signal. A description saying "button" scores the same as a detailed usage guide. Property-level descriptions (fillable per property in Figma) are not checked at all, despite being the primary machine-readable annotation layer for agentic tools.</td>
+          <td class="col-grade"><span class="grade weak">Weak</span></td>
+        </tr>
+
+      </tbody>
+    </table>
+
+    <!-- summary pills -->
+    <div class="summary-row">
+      <div class="s-pill">
+        <div class="sp-n" style="color:var(--green)">3</div>
+        <div class="sp-l">Strong signals</div>
+      </div>
+      <div class="s-pill">
+        <div class="sp-n" style="color:var(--amber)">7</div>
+        <div class="sp-l">Partial signals</div>
+      </div>
+      <div class="s-pill">
+        <div class="sp-n" style="color:var(--red)">2</div>
+        <div class="sp-l">Weak signals</div>
+      </div>
+      <div class="s-pill">
+        <div class="sp-n" style="color:#fff">0</div>
+        <div class="sp-l">Agentic-native signals</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MATRIX -->
+  <div class="section">
+    <h2>Positioning matrix — static DS vs agentic DS</h2>
+
+    <div class="matrix-wrap">
+      <svg class="matrix-svg" viewBox="0 0 700 560" xmlns="http://www.w3.org/2000/svg" font-family="Inter, system-ui, sans-serif">
+        <defs>
+          <linearGradient id="quadBL" x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0%" stop-color="#E64073" stop-opacity="0.06"/>
+            <stop offset="100%" stop-color="#E64073" stop-opacity="0.02"/>
+          </linearGradient>
+          <linearGradient id="quadBR" x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0%" stop-color="#F2A626" stop-opacity="0.06"/>
+            <stop offset="100%" stop-color="#F2A626" stop-opacity="0.02"/>
+          </linearGradient>
+          <linearGradient id="quadTL" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#F2A626" stop-opacity="0.06"/>
+            <stop offset="100%" stop-color="#F2A626" stop-opacity="0.02"/>
+          </linearGradient>
+          <linearGradient id="quadTR" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#00BB8D" stop-opacity="0.08"/>
+            <stop offset="100%" stop-color="#00BB8D" stop-opacity="0.02"/>
+          </linearGradient>
+          <filter id="glow">
+            <feGaussianBlur stdDeviation="6" result="coloredBlur"/>
+            <feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+
+        <!-- quadrant backgrounds -->
+        <rect x="60" y="40" width="290" height="240" fill="url(#quadTL)" rx="4"/>
+        <rect x="350" y="40" width="290" height="240" fill="url(#quadTR)" rx="4"/>
+        <rect x="60" y="280" width="290" height="240" fill="url(#quadBL)" rx="4"/>
+        <rect x="350" y="280" width="290" height="240" fill="url(#quadBR)" rx="4"/>
+
+        <!-- grid lines -->
+        <line x1="60" y1="280" x2="640" y2="280" stroke="#2A2A36" stroke-width="1"/>
+        <line x1="350" y1="40" x2="350" y2="520" stroke="#2A2A36" stroke-width="1"/>
+
+        <!-- outer border -->
+        <rect x="60" y="40" width="580" height="480" fill="none" stroke="#2A2A36" stroke-width="1" rx="4"/>
+
+        <!-- axis labels -->
+        <!-- X axis: Token coverage -->
+        <text x="350" y="548" fill="#505068" font-size="11" font-weight="700" text-anchor="middle" letter-spacing="0.08em" text-transform="uppercase">TOKEN COVERAGE</text>
+        <text x="75" y="548" fill="#505068" font-size="10" text-anchor="start">Low</text>
+        <text x="625" y="548" fill="#505068" font-size="10" text-anchor="end">High</text>
+
+        <!-- Y axis: Structural intelligence -->
+        <text x="18" y="280" fill="#505068" font-size="11" font-weight="700" text-anchor="middle" letter-spacing="0.08em" transform="rotate(-90 18 280)">STRUCTURAL INTELLIGENCE</text>
+        <text x="24" y="524" fill="#505068" font-size="10" text-anchor="middle">Low</text>
+        <text x="24" y="56" fill="#505068" font-size="10" text-anchor="middle">High</text>
+
+        <!-- quadrant labels -->
+        <text x="100" y="68" fill="#F2A626" font-size="10" font-weight="700" opacity="0.7" letter-spacing="0.07em">STRUCTURED / UNLINKED</text>
+        <text x="100" y="82" fill="#505068" font-size="10" opacity="0.8">Good architecture,</text>
+        <text x="100" y="95" fill="#505068" font-size="10" opacity="0.8">hardcoded values</text>
+
+        <text x="360" y="68" fill="#00BB8D" font-size="10" font-weight="700" opacity="0.8" letter-spacing="0.07em">AGENTIC READY</text>
+        <text x="360" y="82" fill="#505068" font-size="10" opacity="0.8">Token-connected,</text>
+        <text x="360" y="95" fill="#505068" font-size="10" opacity="0.8">semantically structured</text>
+
+        <text x="100" y="310" fill="#E64073" font-size="10" font-weight="700" opacity="0.7" letter-spacing="0.07em">LEGACY / STATIC</text>
+        <text x="100" y="324" fill="#505068" font-size="10" opacity="0.8">Hardcoded, unstructured,</text>
+        <text x="100" y="337" fill="#505068" font-size="10" opacity="0.8">no token system</text>
+
+        <text x="360" y="310" fill="#F2A626" font-size="10" font-weight="700" opacity="0.7" letter-spacing="0.07em">TOKEN-RICH / BRITTLE</text>
+        <text x="360" y="324" fill="#505068" font-size="10" opacity="0.8">Tokens connected, but</text>
+        <text x="360" y="337" fill="#505068" font-size="10" opacity="0.8">structure not agent-parseable</text>
+
+        <!-- reference points (ghost) -->
+        <!-- Typical Figma component library: low-mid token, low-mid structure -->
+        <circle cx="195" cy="355" r="7" fill="#505068" opacity="0.35"/>
+        <text x="205" y="352" fill="#505068" font-size="10" opacity="0.6">Typical Figma library</text>
+        <text x="205" y="365" fill="#505068" font-size="10" opacity="0.6">(no token system)</text>
+
+        <!-- MUI / Carbon: high token, mid structure -->
+        <circle cx="530" cy="320" r="7" fill="#505068" opacity="0.35"/>
+        <text x="540" y="316" fill="#505068" font-size="10" opacity="0.6">MUI / Carbon</text>
+        <text x="540" y="329" fill="#505068" font-size="10" opacity="0.6">(token-rich, rigid)</text>
+
+        <!-- Ideal agentic DS: high token, high structure -->
+        <circle cx="580" cy="90" r="7" fill="#00BB8D" opacity="0.3"/>
+        <text x="545" y="85" fill="#00BB8D" font-size="10" opacity="0.6" text-anchor="end">Ideal agentic DS</text>
+
+        <!-- Google DS / Infinity target -->
+        <circle cx="490" cy="120" r="7" fill="#6B6BFF" opacity="0.35"/>
+        <text x="500" y="116" fill="#6B6BFF" font-size="10" opacity="0.7">Google DS target</text>
+        <text x="500" y="129" fill="#6B6BFF" font-size="10" opacity="0.7">(Infinity north star)</text>
+
+        <!-- PLUGIN POSITION -->
+        <!-- x: token coverage detection is decent but auto-layout ratio unused, typography missing → ~42% on token axis → x = 60 + (580*0.42) = ~304 -->
+        <!-- y: structure signals are present but slot detection partial, naming partial, nesting partial → ~58% structural → y = 520 - (480*0.58) = ~242 -->
+        <circle cx="304" cy="195" r="16" fill="#6B6BFF" fill-opacity="0.2" stroke="#6B6BFF" stroke-width="2" filter="url(#glow)"/>
+        <circle cx="304" cy="195" r="6" fill="#6B6BFF"/>
+
+        <!-- label -->
+        <rect x="152" y="142" width="194" height="44" rx="6" fill="#14141A" stroke="#6B6BFF" stroke-opacity="0.4" stroke-width="1"/>
+        <text x="249" y="161" fill="#fff" font-size="12" font-weight="700" text-anchor="middle">Component Scorer v1.0</text>
+        <text x="249" y="177" fill="#6B6BFF" font-size="10" text-anchor="middle">Structured / Partial token awareness</text>
+        <!-- connector line -->
+        <line x1="249" y1="186" x2="296" y2="192" stroke="#6B6BFF" stroke-opacity="0.4" stroke-width="1" stroke-dasharray="3 3"/>
+
+        <!-- axis ticks -->
+        <line x1="60" y1="536" x2="60" y2="526" stroke="#2A2A36" stroke-width="1"/>
+        <line x1="350" y1="536" x2="350" y2="526" stroke="#2A2A36" stroke-width="1"/>
+        <line x1="640" y1="536" x2="640" y2="526" stroke="#2A2A36" stroke-width="1"/>
+      </svg>
+    </div>
+
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#6B6BFF"></div> Component Scorer v1.0</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#6B6BFF; opacity:0.4"></div> Google DS / Infinity target</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#00BB8D; opacity:0.5"></div> Ideal agentic DS</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#505068"></div> Reference systems</div>
+    </div>
+
+    <div class="intro" style="margin-top:32px;">
+      <p><strong style="color:#fff;">Reading the position.</strong> The plugin lands in the upper-left quadrant — good structural intelligence (slot detection, depth, group penalties, nesting) but only partial token awareness. Auto-layout ratio computed but unused, typography tokens absent, and property type breakdown missing are what's keeping it from crossing into the top-right agentic zone. Fixing those three gaps moves it decisively toward the Google DS / Infinity target position.</p>
+    </div>
+  </div>
+
+  <div class="doc-footer">
+    <span>Component Scorer — Agentic Readiness Audit v1.0 · Baseline document</span>
+    <span>FiGS / Infinity · August 2026</span>
+  </div>
+
+</div>
+</body>
+</html>
