@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Component Scorer — Scoring Brain</title>
+<style>
+  :root {
+    --bg: #0D0D10;
+    --surface: #14141A;
+    --surface-2: #1C1C24;
+    --border: #2A2A36;
+    --border-light: #33333F;
+    --text: #E8E8F0;
+    --text-muted: #7070888;
+    --text-dim: #505068;
+    --accent: #6B6BFF;
+    --accent-dim: rgba(107,107,255,0.12);
+    --accent-border: rgba(107,107,255,0.25);
+    --green: #00BB8D;
+    --green-dim: rgba(0,187,141,0.1);
+    --amber: #F2A626;
+    --amber-dim: rgba(242,166,38,0.1);
+    --red: #E64073;
+    --red-dim: rgba(230,64,115,0.1);
+    --purple: #9959B3;
+    --teal: #00BFB8;
+    --font: 'Inter', system-ui, -apple-system, sans-serif;
+    --mono: 'JetBrains Mono', 'Fira Code', monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ── Layout ── */
+  .shell {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 64px 32px 120px;
+  }
+
+  /* ── Header ── */
+  .doc-header {
+    margin-bottom: 64px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 40px;
+  }
+
+  .eyebrow {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .eyebrow::before {
+    content: '';
+    display: inline-block;
+    width: 20px;
+    height: 1px;
+    background: var(--accent);
+  }
+
+  h1 {
+    font-size: 42px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: #fff;
+    line-height: 1.1;
+    margin-bottom: 16px;
+  }
+
+  .doc-meta {
+    font-size: 13px;
+    color: #505068;
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+    margin-top: 20px;
+  }
+
+  .doc-meta span { display: flex; align-items: center; gap: 6px; }
+
+  /* ── Section ── */
+  .section {
+    margin-bottom: 56px;
+  }
+
+  h2 {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #505068;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  h2::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  h3 {
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 8px;
+    letter-spacing: -0.01em;
+  }
+
+  p {
+    color: #9090A8;
+    font-size: 13px;
+    line-height: 1.7;
+    margin-bottom: 12px;
+  }
+
+  /* ── Intro box ── */
+  .intro-box {
+    background: var(--accent-dim);
+    border: 1px solid var(--accent-border);
+    border-radius: 10px;
+    padding: 24px;
+    margin-bottom: 40px;
+  }
+
+  .intro-box p {
+    color: #A0A0CC;
+    margin: 0;
+  }
+
+  /* ── Signal cards (raw metrics) ── */
+  .signal-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .signal-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 18px;
+  }
+
+  .signal-card .s-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #505068;
+    margin-bottom: 6px;
+  }
+
+  .signal-card .s-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .signal-card .s-desc {
+    font-size: 11px;
+    color: #505068;
+    line-height: 1.5;
+  }
+
+  .signal-card .s-type {
+    display: inline-block;
+    margin-top: 8px;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: var(--surface-2);
+    color: #505068;
+    font-family: var(--mono);
+  }
+
+  /* ── Dimension cards ── */
+  .dim-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 24px;
+    margin-bottom: 12px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .dim-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 3px; height: 100%;
+    background: var(--dim-color, var(--accent));
+    border-radius: 3px 0 0 3px;
+  }
+
+  .dim-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    gap: 16px;
+  }
+
+  .dim-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .dim-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--dim-color, var(--accent));
+    flex-shrink: 0;
+  }
+
+  .dim-card h3 { margin-bottom: 2px; }
+
+  .dim-subtitle {
+    font-size: 11px;
+    color: #505068;
+    margin-bottom: 0;
+  }
+
+  .dim-range {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: #505068;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+    border-radius: 5px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  /* ── Rule table ── */
+  .rule-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 12px;
+    font-size: 12px;
+  }
+
+  .rule-table th {
+    text-align: left;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #505068;
+    padding: 6px 12px 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .rule-table td {
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+
+  .rule-table tr:last-child td { border-bottom: none; }
+
+  .rule-table .condition {
+    color: #9090A8;
+    font-family: var(--mono);
+    font-size: 11px;
+    width: 38%;
+  }
+
+  .rule-table .effect {
+    width: 20%;
+  }
+
+  .rule-table .note {
+    color: #505068;
+    font-size: 11px;
+    width: 42%;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 5px;
+    font-family: var(--mono);
+  }
+
+  .pill.pos { background: var(--green-dim); color: var(--green); }
+  .pill.neg { background: var(--red-dim); color: var(--red); }
+  .pill.base { background: var(--accent-dim); color: var(--accent); }
+  .pill.warn { background: var(--amber-dim); color: var(--amber); }
+  .pill.info { background: rgba(0,191,184,0.1); color: var(--teal); }
+
+  /* ── QA section ── */
+  .qa-grid {
+    display: grid;
+    gap: 10px;
+  }
+
+  .qa-rule {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    display: grid;
+    grid-template-columns: 90px 1fr auto;
+    align-items: start;
+    gap: 12px;
+  }
+
+  .qa-rule .severity {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 4px;
+    text-align: center;
+    margin-top: 1px;
+  }
+
+  .severity.error { background: var(--red-dim); color: var(--red); }
+  .severity.warning { background: var(--amber-dim); color: var(--amber); }
+  .severity.info { background: var(--accent-dim); color: var(--accent); }
+
+  .qa-rule .qa-msg {
+    font-size: 12px;
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  .qa-rule .qa-cat {
+    font-size: 10px;
+    font-weight: 600;
+    color: #505068;
+    text-align: right;
+    white-space: nowrap;
+    margin-top: 2px;
+  }
+
+  /* ── Standards callout ── */
+  .standards-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 10px;
+    margin-top: 8px;
+  }
+
+  .standard-pill {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    font-size: 12px;
+  }
+
+  .standard-pill .sp-label {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: #505068;
+    margin-bottom: 5px;
+  }
+
+  .standard-pill .sp-name {
+    color: var(--text);
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+
+  .standard-pill .sp-desc {
+    font-size: 11px;
+    color: #505068;
+    line-height: 1.4;
+  }
+
+  /* ── Known gaps ── */
+  .gap-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .gap-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--amber);
+    border-radius: 0 8px 8px 0;
+    padding: 12px 16px;
+    font-size: 12px;
+    color: #9090A8;
+    line-height: 1.5;
+  }
+
+  .gap-item strong { color: var(--amber); font-weight: 600; }
+
+  /* ── Overall formula ── */
+  .formula-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 24px;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--accent);
+    line-height: 2;
+    margin-top: 8px;
+  }
+
+  .formula-box .comment {
+    color: #505068;
+    font-size: 11px;
+  }
+
+  /* ── Spider legend ── */
+  .spider-legend {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: #9090A8;
+  }
+
+  /* ── Nav ── */
+  .nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 48px;
+    background: rgba(13,13,16,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 32px;
+    gap: 8px;
+    z-index: 100;
+  }
+  .nav-back {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-dim);
+    text-decoration: none;
+    padding: 5px 10px;
+    border-radius: 6px;
+    transition: background .15s, color .15s;
+  }
+  .nav-back:hover { background: var(--surface); color: var(--text); }
+  .nav-divider { width: 1px; height: 16px; background: var(--border); }
+  .nav-tab {
+    display: flex;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-dim);
+    text-decoration: none;
+    padding: 5px 10px;
+    border-radius: 6px;
+    transition: background .15s, color .15s;
+  }
+  .nav-tab:hover { background: var(--surface); color: var(--text); }
+  .nav-tab.active { color: var(--accent); background: var(--accent-dim); }
+
+  .legend-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* ── Footer ── */
+  .doc-footer {
+    margin-top: 80px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: #505068;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: gap;
+  }
+</style>
+</head>
+<body>
+<nav class="nav">
+  <a class="nav-back" href="index.html">← Home</a>
+  <div class="nav-divider"></div>
+  <a class="nav-tab active" href="component-scorer-brain.html">Scoring Brain</a>
+  <a class="nav-tab" href="component-scorer-agentic-audit-v1.html">Agentic Audit v1.0</a>
+</nav>
+<div class="shell" style="padding-top:96px;">
+
+  <!-- Header -->
+  <div class="doc-header">
+    <div class="eyebrow">Internal documentation</div>
+    <h1>Component Scorer<br>Scoring Brain</h1>
+    <p>A complete breakdown of how every score is calculated, what signals the plugin reads from Figma, what standards it applies, and where the current model has known gaps.</p>
+    <div class="doc-meta">
+      <span>📦 Plugin v1.0</span>
+      <span>📅 August 2026</span>
+      <span>👤 FiGS / Infinity team</span>
+      <span>🔒 Internal use</span>
+    </div>
+  </div>
+
+  <!-- What the plugin reads -->
+  <div class="section">
+    <h2>Raw signals collected from Figma</h2>
+    <p>Before any scoring happens, the plugin walks the entire node tree and computes these measurements. Everything downstream is derived from them.</p>
+
+    <div class="signal-grid">
+      <div class="signal-card">
+        <div class="s-label">Structure</div>
+        <div class="s-name">Total descendants</div>
+        <div class="s-desc">Full count of all nodes inside the component, recursively.</div>
+        <span class="s-type">countDescendants()</span>
+      </div>
+      <div class="signal-card">
+        <div class="s-label">Structure</div>
+        <div class="s-name">Max nesting depth</div>
+        <div class="s-desc">Deepest path from root to a leaf node. Threshold: 5 layers.</div>
+        <span class="s-type">maxNestingDepth()</span>
+      </div>
+      <div class="signal-card">
+        <div class="s-label">Layout</div>
+        <div class="s-name">Auto-layout nodes</div>
+        <div class="s-desc">Count of frames with layoutMode !== NONE. Ratio vs total frames calculated.</div>
+        <span class="s-type">countAutoLayoutNodes()</span>
+      </div>
+      <div class="signal-card">
+        <div class="s-label">Tokens</div>
+        <div class="s-name">Variable bindings</div>
+        <div class="s-desc">Total bound variables across all nodes. Fills, strokes, spacing, radius.</div>
+        <span class="s-type">countBoundVariables()</span>
+      </div>
+      <div class="signal-card">
+        <div class="s-label">Naming</div>
+        <div class="s-name">Semantic name ratio</div>
+        <div class="s-desc">% of layers with non-generic names. Generic = Frame, Group, Rectangle, Ellipse, Vector, Line, Polygon, Star, Image, Layer, Component, Instance, Text, Section, Boolean, Union (+ number suffix).</div>
+        <span class="s-type">countSemanticNames()</span>
+      </div>
+      <div class="signal-card">
+        <div class="s-label">Variants</div>
+        <div class="s-name">Variant contract</div>
+        <div class="s-desc">True if node is COMPONENT_SET or has at least one VARIANT property defined.</div>
+        <span class="s-type">hasExplicitVariantContract()</span>
+      </div>
+      <div class="signal-card">
+        <div class="s-label">Architecture</div>
+        <div class="s-name">Group node count</div>
+        <div class="s-desc">Any GROUP type node. Groups break auto-layout and resist responsive behavior.</div>
+        <span class="s-type">countGroupNodes()</span>
+      </div>
+      <div class="signal-card">
+        <div class="s-label">Architecture</div>
+        <div class="s-name">Nested instances</div>
+        <div class="s-desc">Count of INSTANCE nodes inside the component. Signals slot/composition pattern.</div>
+        <span class="s-type">countByType('INSTANCE')</span>
+      </div>
+      <div class="signal-card">
+        <div class="s-label">Architecture</div>
+        <div class="s-name">Slot detection</div>
+        <div class="s-desc">Any layer name containing "slot", "placeholder", or 📍 emoji triggers slot architecture mode.</div>
+        <span class="s-type">scanForSlots()</span>
+      </div>
+      <div class="signal-card">
+        <div class="s-label">Panel</div>
+        <div class="s-name">Property count</div>
+        <div class="s-desc">Unique component properties (deduped by stripping Figma's internal #suffix). Reads componentPropertyDefinitions or componentProperties on instances.</div>
+        <span class="s-type">propsCount</span>
+      </div>
+      <div class="signal-card">
+        <div class="s-label">Tokens</div>
+        <div class="s-name">Token ratio</div>
+        <div class="s-desc">boundVars ÷ totalLayers. Measures how much of the component is connected to the token system.</div>
+        <span class="s-type">tokenRatio</span>
+      </div>
+      <div class="signal-card">
+        <div class="s-label">Tokens</div>
+        <div class="s-name">Granular token metrics</div>
+        <div class="s-desc">Per-category bound vs total: Color (fills + strokes), Spacing (padding + gap), Shape (corner radius).</div>
+        <span class="s-type">getGranularTokenMetrics()</span>
+      </div>
+    </div>
+
+    <div class="intro-box" style="margin-top:16px;">
+      <p><strong style="color:#fff;">Slot architecture detection</strong> — A component is classified as slot-based if: it has any layer named "slot", "placeholder", or 📍 <em>or</em> it has nested instances + fewer than 60 total descendants + has a variant contract. Slot status unlocks different scoring paths across multiple dimensions.</p>
+    </div>
+  </div>
+
+  <!-- Scoring dimensions -->
+  <div class="section">
+    <h2>The six scoring dimensions</h2>
+    <p>Each dimension scores 10–100. The overall score is the simple average of all six. Scores are internally stored as 0–100 and displayed as X/10 in the UI.</p>
+
+    <!-- Future Ready -->
+    <div class="dim-card" style="--dim-color: #5959BF;">
+      <div class="dim-header">
+        <div class="dim-title">
+          <div class="dim-dot"></div>
+          <div>
+            <h3>Future Ready</h3>
+            <p class="dim-subtitle">AI and agentic readiness — can machines parse, interpret, and manipulate this component reliably?</p>
+          </div>
+        </div>
+        <div class="dim-range">Base 30 → max 100</div>
+      </div>
+      <table class="rule-table">
+        <tr><th>Condition</th><th>Effect</th><th>Rationale</th></tr>
+        <tr>
+          <td class="condition">Base score</td>
+          <td class="effect"><span class="pill base">+30</span></td>
+          <td class="note">Every component starts at 30 — minimum viable recognition.</td>
+        </tr>
+        <tr>
+          <td class="condition">tokenRatio ≥ 0.6</td>
+          <td class="effect"><span class="pill pos">+30</span></td>
+          <td class="note">60%+ of layers bound to variables. AI agents can resolve design values without guessing.</td>
+        </tr>
+        <tr>
+          <td class="condition">semanticNameRatio ≥ 0.75</td>
+          <td class="effect"><span class="pill pos">+20</span></td>
+          <td class="note">75%+ semantic layer names. LLMs use layer names as primary identifiers when serializing the tree.</td>
+        </tr>
+        <tr>
+          <td class="condition">isSlotArchitecture = true</td>
+          <td class="effect"><span class="pill pos">+20</span></td>
+          <td class="note">Slot/composition pattern aligns with how AI agents compose interfaces from atomic parts.</td>
+        </tr>
+        <tr>
+          <td class="condition">groupCount > 0</td>
+          <td class="effect"><span class="pill neg">−15</span></td>
+          <td class="note">Groups break auto-layout and produce ambiguous layout constraints AI cannot resolve.</td>
+        </tr>
+      </table>
+    </div>
+
+    <!-- Scalability -->
+    <div class="dim-card" style="--dim-color: #9959B3;">
+      <div class="dim-header">
+        <div class="dim-title">
+          <div class="dim-dot"></div>
+          <div>
+            <h3>Scalability</h3>
+            <p class="dim-subtitle">Can this component adapt to new products, brands, contexts, and content mutations without degrading?</p>
+          </div>
+        </div>
+        <div class="dim-range">Base 80 or 95 → max 100</div>
+      </div>
+      <table class="rule-table">
+        <tr><th>Condition</th><th>Effect</th><th>Rationale</th></tr>
+        <tr>
+          <td class="condition">isSlotArchitecture = true</td>
+          <td class="effect"><span class="pill base">Base 95</span></td>
+          <td class="note">Slot components are inherently more scalable — high baseline.</td>
+        </tr>
+        <tr>
+          <td class="condition">isSlotArchitecture = true AND depth > 4</td>
+          <td class="effect"><span class="pill neg">−10</span></td>
+          <td class="note">Even slot-based components lose scalability when nesting gets deep.</td>
+        </tr>
+        <tr>
+          <td class="condition">isSlotArchitecture = false</td>
+          <td class="effect"><span class="pill base">Base 80</span></td>
+          <td class="note">Monolithic components start lower.</td>
+        </tr>
+        <tr>
+          <td class="condition">propsCount ≥ 13</td>
+          <td class="effect"><span class="pill neg">−30</span></td>
+          <td class="note">13+ props signal rigid configuration — hard to extend or re-use across contexts.</td>
+        </tr>
+        <tr>
+          <td class="condition">depth > 5</td>
+          <td class="effect"><span class="pill neg">−25</span></td>
+          <td class="note">Deep trees are brittle. Changes at one level cascade unpredictably.</td>
+        </tr>
+        <tr>
+          <td class="condition">nestedInstances > 4</td>
+          <td class="effect"><span class="pill neg">−20</span></td>
+          <td class="note">High instance nesting often means over-composition — each layer adds coupling.</td>
+        </tr>
+        <tr>
+          <td class="condition">descendants > 120</td>
+          <td class="effect"><span class="pill neg">−15</span></td>
+          <td class="note">Very large component trees are harder to maintain and more likely to break under updates.</td>
+        </tr>
+      </table>
+    </div>
+
+    <!-- Maintenance -->
+    <div class="dim-card" style="--dim-color: #00BFB8;">
+      <div class="dim-header">
+        <div class="dim-title">
+          <div class="dim-dot"></div>
+          <div>
+            <h3>Maintenance</h3>
+            <p class="dim-subtitle">How much effort does it take for a designer to safely update this component over time?</p>
+          </div>
+        </div>
+        <div class="dim-range">Derived from Scalability</div>
+      </div>
+      <table class="rule-table">
+        <tr><th>Condition</th><th>Effect</th><th>Rationale</th></tr>
+        <tr>
+          <td class="condition">Base (same as Scalability)</td>
+          <td class="effect"><span class="pill base">Inherited</span></td>
+          <td class="note">Maintenance starts from the same architectural baseline as Scalability.</td>
+        </tr>
+        <tr>
+          <td class="condition">depth (any value)</td>
+          <td class="effect"><span class="pill neg">− depth × 2</span></td>
+          <td class="note">Every additional nesting level adds maintenance cost. A depth of 6 subtracts 12 points.</td>
+        </tr>
+      </table>
+      <p style="margin-top:12px; font-size:11px; color:#505068;">⚠ Known gap: Maintenance and Scalability share the same base, making them highly correlated. They should diverge more — Maintenance should also factor in token coverage and naming consistency independently.</p>
+    </div>
+
+    <!-- Error Prevention -->
+    <div class="dim-card" style="--dim-color: #F2A626;">
+      <div class="dim-header">
+        <div class="dim-title">
+          <div class="dim-dot"></div>
+          <div>
+            <h3>Error Prevention</h3>
+            <p class="dim-subtitle">How well does the component prevent designers from accidentally misusing or breaking it?</p>
+          </div>
+        </div>
+        <div class="dim-range">Base 40 → max 100</div>
+      </div>
+      <table class="rule-table">
+        <tr><th>Condition</th><th>Effect</th><th>Rationale</th></tr>
+        <tr>
+          <td class="condition">Base score</td>
+          <td class="effect"><span class="pill base">+40</span></td>
+          <td class="note">Baseline — even unstructured components provide some guardrails.</td>
+        </tr>
+        <tr>
+          <td class="condition">propsCount > 7</td>
+          <td class="effect"><span class="pill pos">+45</span></td>
+          <td class="note">8+ properties act as a constrained control surface, reducing freeform detaching.</td>
+        </tr>
+        <tr>
+          <td class="condition">propsCount 3–7</td>
+          <td class="effect"><span class="pill pos">+20</span></td>
+          <td class="note">Optimal property count — enough guardrails without cognitive overload.</td>
+        </tr>
+        <tr>
+          <td class="condition">hasVariants = true</td>
+          <td class="effect"><span class="pill pos">+15</span></td>
+          <td class="note">Explicit variant definitions constrain state choices and prevent freeform manipulation.</td>
+        </tr>
+      </table>
+      <p style="margin-top:12px; font-size:11px; color:#505068;">⚠ Known gap: More properties scoring higher for error prevention conflicts directly with Easy to Use penalizing high property counts. This tension is real — it reflects genuine design tradeoffs — but it should be surfaced explicitly rather than left implicit.</p>
+    </div>
+
+    <!-- Easy to Use -->
+    <div class="dim-card" style="--dim-color: #00B88D;">
+      <div class="dim-header">
+        <div class="dim-title">
+          <div class="dim-dot"></div>
+          <div>
+            <h3>Easy to Use</h3>
+            <p class="dim-subtitle">How quickly can a designer pick up and configure this component without external guidance?</p>
+          </div>
+        </div>
+        <div class="dim-range">Base 50 → max 100</div>
+      </div>
+      <table class="rule-table">
+        <tr><th>Condition</th><th>Effect</th><th>Rationale</th></tr>
+        <tr>
+          <td class="condition">Base score</td>
+          <td class="effect"><span class="pill base">+50</span></td>
+          <td class="note">High baseline — most components are usable at some level.</td>
+        </tr>
+        <tr>
+          <td class="condition">propsCount 3–7</td>
+          <td class="effect"><span class="pill pos">+45</span></td>
+          <td class="note">Sweet spot. Enough configurability to be useful, tight enough to scan quickly. Miller's Law applied.</td>
+        </tr>
+        <tr>
+          <td class="condition">propsCount 8–12</td>
+          <td class="effect"><span class="pill warn">+25</span></td>
+          <td class="note">Acceptable but approaching cognitive overload territory.</td>
+        </tr>
+        <tr>
+          <td class="condition">propsCount ≥ 13</td>
+          <td class="effect"><span class="pill neg">−35</span></td>
+          <td class="note">Danger zone. Panel becomes overwhelming, designers resort to detaching.</td>
+        </tr>
+        <tr>
+          <td class="condition">propsCount 0–2</td>
+          <td class="effect"><span class="pill warn">+10</span></td>
+          <td class="note">Too few properties — component forces detaching for any customization.</td>
+        </tr>
+        <tr>
+          <td class="condition">NOT slot AND depth > 5 AND propsCount > 8</td>
+          <td class="effect"><span class="pill neg">−15</span></td>
+          <td class="note">Deep monolithic component with a large panel = worst-case usability combination.</td>
+        </tr>
+      </table>
+    </div>
+
+    <!-- Documentation -->
+    <div class="dim-card" style="--dim-color: #E64073;">
+      <div class="dim-header">
+        <div class="dim-title">
+          <div class="dim-dot"></div>
+          <div>
+            <h3>Documentation</h3>
+            <p class="dim-subtitle">Does the component communicate its purpose, usage, and constraints to designers who encounter it cold?</p>
+          </div>
+        </div>
+        <div class="dim-range">Base 40 → max 100</div>
+      </div>
+      <table class="rule-table">
+        <tr><th>Condition</th><th>Effect</th><th>Rationale</th></tr>
+        <tr>
+          <td class="condition">Base score</td>
+          <td class="effect"><span class="pill base">+40</span></td>
+          <td class="note">Acknowledges that structural clarity is itself a form of documentation.</td>
+        </tr>
+        <tr>
+          <td class="condition">node.description exists and is non-empty</td>
+          <td class="effect"><span class="pill pos">+40</span></td>
+          <td class="note">Figma's built-in description field. The single highest-signal documentation indicator.</td>
+        </tr>
+        <tr>
+          <td class="condition">propsCount > 0</td>
+          <td class="effect"><span class="pill pos">+20</span></td>
+          <td class="note">Defined properties function as implicit documentation — they surface the component's contract.</td>
+        </tr>
+      </table>
+      <p style="margin-top:12px; font-size:11px; color:#505068;">⚠ Known gap: Documentation currently maxes at 100 if a description exists + has properties, regardless of description quality, length, or whether property descriptions are filled in. No check for annotation layers or linked documentation URLs.</p>
+    </div>
+  </div>
+
+  <!-- Overall formula -->
+  <div class="section">
+    <h2>Overall score formula</h2>
+    <div class="formula-box">
+      overall = round( (futureReady + scalability + maintenance + errorPrevention + easyToUse + documentation) ÷ 6 )<br>
+      <span class="comment">// All six dimensions weighted equally</span><br>
+      <span class="comment">// Stored as 0–100 internally, displayed as X.X /10 in UI</span><br>
+      <span class="comment">// All individual scores clamped: Math.max(10, Math.min(100, value))</span>
+    </div>
+
+    <div class="spider-legend" style="margin-top:16px;">
+      <div class="legend-item"><div class="legend-dot" style="background:#5959BF"></div> Future Ready</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#9959B3"></div> Scalability</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#00BFB8"></div> Maintenance</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#F2A626"></div> Error Prevention</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#00B88D"></div> Easy to Use</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#E64073"></div> Documentation</div>
+    </div>
+  </div>
+
+  <!-- QA Audit -->
+  <div class="section">
+    <h2>Quality audit rules</h2>
+    <p>The QA audit runs separately from scoring and surfaces per-layer issues. These don't directly affect scores — they're a diagnostic layer on top.</p>
+
+    <div class="qa-grid">
+      <div class="qa-rule">
+        <span class="severity info">Info</span>
+        <div class="qa-msg">Slot architecture detected — component benefits from maximum fluidity and clean progressive disclosure.</div>
+        <div class="qa-cat">Architecture</div>
+      </div>
+      <div class="qa-rule">
+        <span class="severity warning">Warning</span>
+        <div class="qa-msg">Monolithic builder detected. Shorter panels grant users greater composition freedom.</div>
+        <div class="qa-cat">Architecture</div>
+      </div>
+      <div class="qa-rule">
+        <span class="severity info">Info</span>
+        <div class="qa-msg">Optimal control footprint (3–7 properties). Highly intuitive scan curve for designers.</div>
+        <div class="qa-cat">UX Panel</div>
+      </div>
+      <div class="qa-rule">
+        <span class="severity warning">Warning</span>
+        <div class="qa-msg">Acceptable count (8–12 properties). Ensure clean property grouping to minimize sensory overload.</div>
+        <div class="qa-cat">UX Panel</div>
+      </div>
+      <div class="qa-rule">
+        <span class="severity error">Error</span>
+        <div class="qa-msg">Danger zone (13+ properties). Overwhelming panel signals rigid configuration constraints — abstract via Slots.</div>
+        <div class="qa-cat">UX Panel</div>
+      </div>
+      <div class="qa-rule">
+        <span class="severity warning">Warning</span>
+        <div class="qa-msg">Deep structural nesting (depth > 5 layers). Violates progressive disclosure rules.</div>
+        <div class="qa-cat">Architecture</div>
+      </div>
+      <div class="qa-rule">
+        <span class="severity error">Error</span>
+        <div class="qa-msg">Weak semantic naming (&lt;70% semantic names) — limits machine readability and LLM serialization.</div>
+        <div class="qa-cat">AI Readiness</div>
+      </div>
+      <div class="qa-rule">
+        <span class="severity warning">Warning</span>
+        <div class="qa-msg">Generic layer name (Frame, Group, Rectangle, etc.) hides structural context from AI parsers.</div>
+        <div class="qa-cat">Naming</div>
+      </div>
+      <div class="qa-rule">
+        <span class="severity error">Error</span>
+        <div class="qa-msg">Empty Frame/Group/Component with no children — dead node, clean up tree debris.</div>
+        <div class="qa-cat">Empty layer</div>
+      </div>
+      <div class="qa-rule">
+        <span class="severity warning">Warning</span>
+        <div class="qa-msg">GROUP node found — refactor to Auto-layout Frame to prevent layout constraints.</div>
+        <div class="qa-cat">Structure</div>
+      </div>
+      <div class="qa-rule">
+        <span class="severity warning">Warning</span>
+        <div class="qa-msg">Hard-coded fill color (hex shown) — not bound to a color token variable.</div>
+        <div class="qa-cat">Token disconnection</div>
+      </div>
+      <div class="qa-rule">
+        <span class="severity warning">Warning</span>
+        <div class="qa-msg">Hard-coded stroke color — not bound to a border token variable.</div>
+        <div class="qa-cat">Token disconnection</div>
+      </div>
+      <div class="qa-rule">
+        <span class="severity info">Info</span>
+        <div class="qa-msg">Hard-coded layout padding (px value shown) — not bound to a spacing token variable.</div>
+        <div class="qa-cat">Token disconnection</div>
+      </div>
+      <div class="qa-rule">
+        <span class="severity info">Info</span>
+        <div class="qa-msg">Hard-coded layout gap (px value shown) — not bound to a spacing token variable.</div>
+        <div class="qa-cat">Token disconnection</div>
+      </div>
+      <div class="qa-rule">
+        <span class="severity info">Info</span>
+        <div class="qa-msg">Hard-coded corner radius (px value shown) — not bound to a radius token variable.</div>
+        <div class="qa-cat">Token disconnection</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Standards -->
+  <div class="section">
+    <h2>Standards the scoring references</h2>
+    <p>The scoring rules are grounded in these design system, agentic, and AI-readiness principles — applied pragmatically through what Figma's API can actually measure.</p>
+
+    <div class="standards-row">
+      <div class="standard-pill">
+        <div class="sp-label">Agentic design</div>
+        <div class="sp-name">Slot architecture</div>
+        <div class="sp-desc">Composition over configuration. Components as open containers rather than closed builders.</div>
+      </div>
+      <div class="standard-pill">
+        <div class="sp-label">AI readiness</div>
+        <div class="sp-name">Semantic layer naming</div>
+        <div class="sp-desc">LLMs serialize the Figma tree by layer name. Generic names ("Frame 3") produce ambiguous code maps.</div>
+      </div>
+      <div class="standard-pill">
+        <div class="sp-label">Token system</div>
+        <div class="sp-name">Variable binding coverage</div>
+        <div class="sp-desc">Bound variables = systematic values. Hardcoded values = local overrides that break theming.</div>
+      </div>
+      <div class="standard-pill">
+        <div class="sp-label">Cognitive load</div>
+        <div class="sp-name">Miller's Law (7 ± 2)</div>
+        <div class="sp-desc">Property count thresholds (3–7 optimal, 8–12 acceptable, 13+ danger zone) reference working memory research.</div>
+      </div>
+      <div class="standard-pill">
+        <div class="sp-label">Layout</div>
+        <div class="sp-name">Auto-layout over Groups</div>
+        <div class="sp-desc">Groups produce static, non-responsive frames. Auto-layout creates constraint-aware, resizable structures.</div>
+      </div>
+      <div class="standard-pill">
+        <div class="sp-label">Figma standards</div>
+        <div class="sp-name">Component properties API</div>
+        <div class="sp-desc">componentPropertyDefinitions is the canonical Figma API for reading a component's exposed contract.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Known gaps -->
+  <div class="section">
+    <h2>Known gaps and improvement areas</h2>
+
+    <div class="gap-list">
+      <div class="gap-item"><strong>Insights and tips are hardcoded.</strong> The Insights and Tips sections in the plugin UI always display the same static text regardless of the component's actual scores. They don't reflect the real analysis — this is the biggest disconnect between what the scoring engine computes and what the UI communicates.</div>
+      <div class="gap-item"><strong>Maintenance and Scalability are too correlated.</strong> Both derive from the same base architecture score with only a depth multiplier separating them. They should diverge more independently — Maintenance should factor in token coverage and naming consistency on its own.</div>
+      <div class="gap-item"><strong>Error Prevention vs Easy to Use tension.</strong> More properties score higher for Error Prevention but lower for Easy to Use. This is a real design tradeoff, but the plugin doesn't surface it — designers see two conflicting signals with no explanation.</div>
+      <div class="gap-item"><strong>Documentation quality is binary.</strong> A one-word description scores the same as a detailed usage guide. Property descriptions (fillable in Figma) are not checked. Annotation layers and linked docs are not detected.</div>
+      <div class="gap-item"><strong>Token validation always passes with fallback libraries.</strong> The library discovery fallback injects two fake keys ("fallback-sports", "fallback-brand") that force isFromLibrary = true even when no real library is connected. Token coverage metrics can appear green when they shouldn't be.</div>
+      <div class="gap-item"><strong>Text style bindings are not checked.</strong> Font family, size, weight, and line-height are not evaluated for token binding. A component with every text layer using hardcoded type values scores the same as one using a full type token system.</div>
+      <div class="gap-item"><strong>No typography score.</strong> There is no dimension that measures type token coverage — it falls between the cracks of Future Ready and Documentation.</div>
+      <div class="gap-item"><strong>Auto-layout ratio is computed but never used in scoring.</strong> autoLayoutRatio is calculated but doesn't feed into any dimension score.</div>
+    </div>
+  </div>
+
+  <div class="doc-footer">
+    <span>Component Scorer — Internal scoring documentation</span>
+    <span>FiGS / Infinity · August 2026</span>
+  </div>
+
+</div>
+</body>
+</html>

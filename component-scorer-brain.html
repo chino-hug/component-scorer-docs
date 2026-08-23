@@ -456,6 +456,48 @@
     color: #9090A8;
   }
 
+  /* ── Nav ── */
+  .nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 48px;
+    background: rgba(13,13,16,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 32px;
+    gap: 8px;
+    z-index: 100;
+  }
+  .nav-back {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-dim);
+    text-decoration: none;
+    padding: 5px 10px;
+    border-radius: 6px;
+    transition: background .15s, color .15s;
+  }
+  .nav-back:hover { background: var(--surface); color: var(--text); }
+  .nav-divider { width: 1px; height: 16px; background: var(--border); }
+  .nav-tab {
+    display: flex;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-dim);
+    text-decoration: none;
+    padding: 5px 10px;
+    border-radius: 6px;
+    transition: background .15s, color .15s;
+  }
+  .nav-tab:hover { background: var(--surface); color: var(--text); }
+  .nav-tab.active { color: var(--accent); background: var(--accent-dim); }
+
   .legend-dot {
     width: 8px; height: 8px;
     border-radius: 50%;
@@ -477,7 +519,13 @@
 </style>
 </head>
 <body>
-<div class="shell">
+<nav class="nav">
+  <a class="nav-back" href="index.html">← Home</a>
+  <div class="nav-divider"></div>
+  <a class="nav-tab active" href="component-scorer-brain.html">Scoring Brain</a>
+  <a class="nav-tab" href="component-scorer-agentic-audit-v1.html">Agentic Audit v1.0</a>
+</nav>
+<div class="shell" style="padding-top:96px;">
 
   <!-- Header -->
   <div class="doc-header">
